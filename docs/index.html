@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>投（開）票報告表 驗算機</title>
+<meta name="description" content="投開票報告表票數驗算工具（手機版）。">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E🗳️%3C/text%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="驗算機">
+<meta name="theme-color" content="#1b5b7a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f6f7f4;--card:#fff;--ink:#1d2a33;--mute:#5d6b75;--line:#cfd6da;--acc:#1b5b7a;--acc-ink:#fff;--ok:#17703f;--okbg:#e3f3e9;--bad:#b3261e;--badbg:#fdeceb}
+@media (prefers-color-scheme:dark){:root{--bg:#14191d;--card:#1d252b;--ink:#e8edf0;--mute:#9aa8b2;--line:#3a4650;--acc:#6bb6d9;--acc-ink:#0e1a21;--ok:#6fd49a;--okbg:#173324;--bad:#ff8f87;--badbg:#3a1d1b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+main{max-width:900px;margin:0 auto;padding:16px 14px 40px}
+h1{font-size:1.3rem;margin:0 0 6px}
+.sub{color:var(--mute);margin:0 0 14px;font-size:.95rem}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
+table{width:100%;min-width:560px;border-collapse:collapse;table-layout:fixed}
+th,td{border:1px solid var(--line);padding:8px 4px;text-align:center}
+th{font-size:.85rem;line-height:1.3;vertical-align:top}
+th b{display:block;color:var(--acc);font-size:1.1rem}
+th small{display:block;font-weight:400;color:var(--mute);font-size:.72rem}
+input{width:100%;font:inherit;font-size:1.25rem;text-align:center;padding:10px 2px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+input.bad{border-color:var(--bad);background:var(--badbg);color:var(--bad);font-weight:700}
+.btns{display:flex;gap:10px;margin:14px 0}
+button{font:inherit;font-weight:700;font-size:1.1rem;padding:13px;border-radius:10px;border:2px solid var(--acc);cursor:pointer}
+#go{flex:2;background:var(--acc);color:var(--acc-ink)}
+#clr{flex:1;background:transparent;color:var(--acc)}
+.res{border-radius:10px;padding:14px 16px;border:2px solid var(--line);min-height:60px}
+.res.ok{background:var(--okbg);border-color:var(--ok)}
+.res.ok .msg{color:var(--ok);font-size:2rem;font-weight:800;text-align:center}
+.res.ok .msg small{display:block;font-size:.95rem;font-weight:600;margin-top:4px}
+.res.bad{background:var(--badbg);border-color:var(--bad)}
+.res.bad .msg{color:var(--bad);font-size:1.2rem;font-weight:700}
+.warn{color:var(--mute);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>投（開）票報告表 驗算機</h1>
+<p class="sub">填入 A～G 各欄後按「驗算」</p>
+<div id="fields"></div>
+<div class="btns"><button id="go" type="button">驗算</button><button id="clr" type="button">清除</button></div>
+<div class="res" id="res" aria-live="polite"><div class="msg warn">填完後按「驗算」</div></div>
+</main>
+<script>
+const F=[["A","有效票","(得票數合計)"],["B","無效票",""],["C","投票數","(C=A+B)"],["D","已領未投",""],["E","發出票數","(E=C+D)"],["F","用餘票數","(F=G-E)"],["G","選舉人數",""]];
+const box=document.getElementById("fields"),res=document.getElementById("res");
+box.innerHTML=`<div class="wrap"><table><thead><tr>${F.map(([k,n,h])=>`<th><b>${k}</b>${n}${h?`<small>${h}</small>`:""}</th>`).join("")}</tr></thead><tbody><tr>${F.map(([k,n])=>`<td><input id="i${k}" inputmode="numeric" autocomplete="off" aria-label="${k}欄 ${n}"></td>`).join("")}</tr></tbody></table></div>`;
+let checked=false;
+const el=k=>document.getElementById("i"+k);
+box.addEventListener("input",e=>{
+  const t=e.target;
+  t.value=t.value.replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-65248)).replace(/\D/g,"").slice(0,6);
+  t.classList.remove("bad");
+  if(checked){checked=false;res.className="res";res.innerHTML='<div class="msg warn">資料已變更，請重新驗算</div>';}
+});
+box.addEventListener("keydown",e=>{
+  if(e.key!=="Enter")return;e.preventDefault();
+  const i=F.findIndex(([k])=>el(k)===e.target);
+  if(i<F.length-1)el(F[i+1][0]).focus();else check();
+});
+function check(){
+  F.forEach(([k])=>el(k).classList.remove("bad"));
+  const empty=F.filter(([k])=>el(k).value==="");
+  if(empty.length){
+    checked=false;
+    res.className="res";
+    res.innerHTML=`<div class="msg warn">尚有欄位未填：${empty.map(x=>x[0]).join("、")}（沒有票數請填 0）</div>`;
+    el(empty[0][0]).focus();return;
+  }
+  const v={};F.forEach(([k])=>v[k]=+el(k).value);
+  const m=[],mark=(...c)=>c.forEach(k=>el(k).classList.add("bad"));
+  if(v.C!==v.A+v.B){m.push("A或B或C欄錯誤");mark("A","B","C");}
+  if(v.E!==v.C+v.D){m.push("D或E欄錯誤");mark("D","E");}
+  if(v.F!==v.G-v.E){m.push("E或F欄錯誤");mark("E","F");}
+  if(m.length){res.className="res bad";res.innerHTML=`<div class="msg">${m.map(x=>`<div>${x}</div>`).join("")}</div>`;}
+  else{res.className="res ok";res.innerHTML='<div class="msg">檢核通過<small>(本工具僅檢核計算邏輯，仍須對照原始紀錄確認。)</small></div>';}
+  checked=true;
+}
+document.getElementById("go").onclick=check;
+document.getElementById("clr").onclick=()=>{
+  F.forEach(([k])=>{el(k).value="";el(k).classList.remove("bad");});
+  checked=false;res.className="res";res.innerHTML='<div class="msg warn">填完後按「驗算」</div>';
+  el("A").focus();
+};
+</script>
+</body>
+</html>
