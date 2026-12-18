@@ -41,6 +41,20 @@ button{font:inherit;font-weight:700;font-size:1.1rem;padding:13px;border-radius:
 .res.bad{background:var(--badbg);border-color:var(--bad)}
 .res.bad .msg{color:var(--bad);font-size:1.2rem;font-weight:700}
 .warn{color:var(--mute);font-weight:600}
+#fs{flex:1;background:transparent;color:var(--acc)}
+#fs[hidden]{display:none}
+/* 手機橫向：螢幕高度很小，鍵盤會佔掉一半以上，表格要貼齊頂端並壓縮高度 */
+@media (orientation:landscape) and (max-height:500px){
+  main{padding:4px 10px 24px}
+  h1,.sub{display:none}
+  th,td{padding:3px 3px}
+  th{font-size:.8rem;line-height:1.2}
+  th b{display:inline;margin-right:3px;font-size:1rem}
+  th small{font-size:.65rem}
+  input{padding:5px 2px}
+  .btns{margin:8px 0}
+  button{padding:9px}
+}
 </style>
 </head>
 <body>
@@ -48,7 +62,7 @@ button{font:inherit;font-weight:700;font-size:1.1rem;padding:13px;border-radius:
 <h1>投（開）票報告表 驗算機</h1>
 <p class="sub">填入 A～G 各欄後按「驗算」</p>
 <div id="fields"></div>
-<div class="btns"><button id="go" type="button">驗算</button><button id="clr" type="button">清除</button></div>
+<div class="btns"><button id="go" type="button">驗算</button><button id="clr" type="button">清除</button><button id="fs" type="button">全螢幕</button></div>
 <div class="res" id="res" aria-live="polite"><div class="msg warn">填完後按「驗算」</div></div>
 </main>
 <script>
@@ -85,7 +99,16 @@ function check(){
   if(m.length){res.className="res bad";res.innerHTML=`<div class="msg">${m.map(x=>`<div>${x}</div>`).join("")}</div>`;}
   else{res.className="res ok";res.innerHTML='<div class="msg">檢核通過<small>(本工具僅檢核計算邏輯，仍須對照原始紀錄確認。)</small></div>';}
   checked=true;
+  // 收起鍵盤，讓結果不被遮住
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  res.scrollIntoView({block:"nearest"});
 }
+// 輸入時把表格捲到畫面頂端，欄位標題才不會被切掉
+box.addEventListener("focusin",()=>setTimeout(()=>box.scrollIntoView({block:"start"}),300));
+const fs=document.getElementById("fs"),root=document.documentElement;
+if(!root.requestFullscreen||matchMedia("(display-mode:fullscreen),(display-mode:standalone)").matches)fs.hidden=true;
+fs.onclick=()=>{document.fullscreenElement?document.exitFullscreen():root.requestFullscreen({navigationUI:"hide"}).catch(()=>{});};
+document.addEventListener("fullscreenchange",()=>{fs.textContent=document.fullscreenElement?"離開全螢幕":"全螢幕";});
 document.getElementById("go").onclick=check;
 document.getElementById("clr").onclick=()=>{
   F.forEach(([k])=>{el(k).value="";el(k).classList.remove("bad");});
